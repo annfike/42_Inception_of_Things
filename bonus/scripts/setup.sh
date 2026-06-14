@@ -150,8 +150,8 @@ install_gitlab() {
 
   kubectl apply -f "$confs_dir/gitlab.yaml"
 
-  info "Waiting for GitLab deployment to be ready (this can take 5-10 minutes)..."
-  kubectl wait --for=condition=available --timeout=600s \
+  info "Waiting for GitLab deployment to be ready (no timeout — slow network OK)..."
+  kubectl wait --for=condition=available \
     deployment/gitlab -n "$GITLAB_NS" || \
     warn "GitLab not fully ready yet. Check: kubectl get pods -n $GITLAB_NS"
 
@@ -167,10 +167,10 @@ install_argocd() {
   kubectl apply --server-side -n "$ARGOCD_NS" \
     -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 
-  info "Waiting for Argo CD to be ready..."
-  kubectl wait --for=condition=available --timeout=300s \
+  info "Waiting for Argo CD to be ready (no timeout — slow network OK)..."
+  kubectl wait --for=condition=available \
     deployment/argocd-server -n "$ARGOCD_NS"
-  kubectl wait --for=condition=available --timeout=300s \
+  kubectl wait --for=condition=available \
     deployment/argocd-repo-server -n "$ARGOCD_NS"
 
   kubectl patch deployment argocd-server -n "$ARGOCD_NS" \
@@ -178,7 +178,7 @@ install_argocd() {
     -p='[{"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--insecure"}]' \
     2>/dev/null || true
 
-  kubectl wait --for=condition=available --timeout=120s \
+  kubectl wait --for=condition=available \
     deployment/argocd-server -n "$ARGOCD_NS"
 
   kubectl patch svc argocd-server -n "$ARGOCD_NS" \
