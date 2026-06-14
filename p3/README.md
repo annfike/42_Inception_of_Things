@@ -124,14 +124,24 @@ The script will:
 
 ### 4. Access Argo CD Web UI
 
-```bash
-# If loadbalancer port mapping works:
-open http://localhost:8080
+After setup, check whether k3d routed port 8080 to Argo CD:
 
-# Otherwise, use port-forward:
-kubectl port-forward svc/argocd-server -n argocd 8080:443 &
-open http://localhost:8080
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080
+kubectl get svc argocd-server -n argocd
 ```
+
+If you get **200** or **302**, open **http://localhost:8080** in the **VM** browser.
+
+If you get **404** (`EXTERNAL-IP: <pending>` on `argocd-server` is common), k3d servicelb did not bind LB port 80. Use port-forward in a separate terminal (leave it open):
+
+```bash
+kubectl port-forward svc/argocd-server -n argocd 8880:80
+```
+
+Open **http://localhost:8880** in the **VM** browser. Do **not** port-forward to `:8080` — k3d already binds that port.
+
+Optional: `docker restart k3d-iot-serverlb && sleep 15` then re-check `curl :8080`.
 
 Login credentials:
 - **Username:** `admin`

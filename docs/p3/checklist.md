@@ -94,11 +94,42 @@ curl -s http://localhost:8888/
 
 ---
 
-## 5) Argo CD UI (optional)
+## 5) Argo CD access (check after setup)
 
-Как в [`../../p3/README.md`](../../p3/README.md):
+k3d maps **http://localhost:8080**, but servicelb often does **not** bind `argocd-server` to LB port 80 (`EXTERNAL-IP: <pending>` → `404 page not found`). Argo CD itself is fine if `kubectl get applications` shows **Synced/Healthy**.
 
-**http://localhost:8080** — `admin` / `/tmp/argocd-password`
+**Check:**
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080
+kubectl get svc argocd-server -n argocd
+```
+
+| `curl :8080` | Action |
+|--------------|--------|
+| `200` or `302` | Open **http://localhost:8080** in the **VM** browser |
+| `404` or other | Use port-forward (typical on UTM/QEMU) |
+
+**If 404 — run in a separate terminal (leave it open):**
+
+```bash
+kubectl port-forward svc/argocd-server -n argocd 8880:80
+```
+
+Open **http://localhost:8880** in the **VM** browser.
+
+Login: `admin` / `cat /tmp/argocd-password` (or read from secret after reboot):
+
+```bash
+kubectl -n argocd get secret argocd-initial-admin-secret \
+  -o jsonpath='{.data.password}' | base64 -d; echo
+```
+
+Do **not** port-forward to `:8080` — k3d already binds that port.
+
+Optional first try: `docker restart k3d-iot-serverlb && sleep 15` then re-check `curl :8080`.
+
+See also [`../../p3/README.md`](../../p3/README.md).
 
 ---
 
@@ -163,6 +194,7 @@ curl -s http://localhost:8888/
 | `docker: permission denied` | `newgrp docker` or log out/in after `usermod -aG docker` |
 | Application **Failed** | Repo public? Correct `repoURL`? File on `main`? |
 | `curl 8888` fails | `kubectl get pods -n dev` — wait Running |
+| `curl :8080` → `404 page not found`, `argocd-server` `EXTERNAL-IP: <pending>` | k3d servicelb did not bind port 80 — `kubectl port-forward svc/argocd-server -n argocd 8880:80` → http://localhost:8880 |
 | `exec format error` | UTM **Emulate** + amd64 Ubuntu (see vm-setup); setup runs binfmt if needed |
 | Switching to bonus | `k3d cluster delete iot` first |
 
@@ -189,4 +221,9 @@ bash scripts/setup.sh
 cat /tmp/argocd-password
 kubectl get applications -n argocd
 curl -s http://localhost:8888/
+
+# Argo CD HTTP endpoint (if :8080 returns 404, use port-forward):
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8080
+kubectl port-forward svc/argocd-server -n argocd 8880:80
+# browser in VM: http://localhost:8880
 ```
