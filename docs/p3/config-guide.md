@@ -206,7 +206,7 @@ Lists pods in `argocd` when ready.
 
 Patches `argocd-server` to add `--insecure` so the Web UI works over HTTP without TLS termination on localhost (typical for local defense).
 
-Reads the initial admin password from the `argocd-initial-admin-secret` Kubernetes secret, prints it, and saves it to `/tmp/argocd-password` for later `argocd` CLI login or evaluator access.
+Reads the initial admin password from the `argocd-initial-admin-secret` Kubernetes secret, prints it, and saves it to `/tmp/argocd-password` for browser login or evaluator access.
 
 ### `deploy_app()`
 

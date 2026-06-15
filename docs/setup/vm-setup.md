@@ -253,7 +253,7 @@ Replace `project` with the **Folder Name** from VirtualBox Shared Folders settin
 
 ## 4. Software to install in the guest
 
-Part 3 and Bonus `setup.sh` scripts install **Docker**, **k3d**, **kubectl**, **Helm**, and **argocd** CLI if they are missing. You only need base packages and Docker working beforehand.
+Part 3 and Bonus `setup.sh` scripts install **Docker**, **k3d**, and **kubectl** if they are missing. Bonus also installs **Helm** and **argocd** CLI. You only need base packages and Docker working beforehand.
 
 ### 4.1 Base packages
 
@@ -305,8 +305,8 @@ When you run `bash scripts/setup.sh` from `p3/` or `bonus/`:
 | Docker | k3d (K3s in containers) |
 | k3d | Local cluster |
 | kubectl | Cluster inspection |
-| Helm | Optional; Bonus defense tooling |
-| argocd CLI | Optional repo registration (Bonus) |
+| Helm | Bonus only; optional defense tooling |
+| argocd CLI | Bonus only; optional terminal alternative to UI repo registration (see [`../bonus/checklist.md`](../bonus/checklist.md) §6) |
 
 No need to install these manually unless you want them before running the script.
 

@@ -190,15 +190,11 @@ Apply it:
 kubectl apply -f confs/argocd-app-gitlab.yaml
 ```
 
-If the repository is private, register it in Argo CD first:
-```bash
-kubectl port-forward svc/argocd-server -n argocd 9090:443 &
+**Register the GitLab repo in Argo CD** (required — GitLab is not public like GitHub in Part 3):
 
-argocd login localhost:9090 --username admin --password $(cat /tmp/argocd-password) --insecure
+**Option A — UI (recommended):** open http://localhost:9080 → **Settings → Repositories → Connect repo** → HTTPS → URL `http://gitlab.gitlab.svc.cluster.local/root/playground.git`, user `root`, password `RootIot42Bonus!`.
 
-argocd repo add http://gitlab.gitlab.svc.cluster.local/root/playground.git \
-  --username root --password RootIot42Bonus!
-```
+**Option B — CLI:** see [`docs/bonus/checklist.md`](../docs/bonus/checklist.md) §6 (needs `kubectl port-forward` on `:9090` because the CLI uses gRPC on port 443, not the HTTP mapping on `:9080`).
 
 ### 6. Access Argo CD
 

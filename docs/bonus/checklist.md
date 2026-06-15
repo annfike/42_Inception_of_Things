@@ -12,7 +12,7 @@ k3d cluster → GitLab inside cluster → you push `deployment.yaml` to GitLab �
 
 **Automatic:** `bash scripts/setup.sh` (cluster, GitLab, Argo CD, bootstrap).
 
-**Manual (subject):** create project **`playground`**, `git push`, `argocd repo add`.
+**Manual (subject):** create project **`playground`**, `git push`, register GitLab repo in Argo CD (UI or CLI — see §6).
 
 | Service | User | Password |
 |---------|------|----------|
@@ -106,11 +106,23 @@ Login: **root** / **RootIot42Bonus!**
 
 ---
 
-## 6) Argo CD repo add — terminal 3 + 4
+## 6) Register GitLab repo in Argo CD
 
-**Browser UI:** http://localhost:9080 (`admin` / `/tmp/argocd-password`). Do not port-forward to 9080.
+**Why this step (bonus only):** GitLab is an in-cluster, non-public repo. Argo CD already knows the URL from `argocd-app-gitlab.yaml`, but it also needs **credentials** (`root` / `RootIot42Bonus!`) to clone it. Part 3 does not need this — GitHub is public.
 
-**CLI** needs a separate port (gRPC does not work on the k3d HTTP mapping).
+**Argo CD UI:** http://localhost:9080 (`admin` / `/tmp/argocd-password`). Do not port-forward to 9080.
+
+### Option A — UI (recommended)
+
+1. Open http://localhost:9080 and log in.
+2. **Settings → Repositories → Connect repo**.
+3. **Via HTTPS**, URL: `http://gitlab.gitlab.svc.cluster.local/root/playground.git`
+4. Username: `root`, Password: `RootIot42Bonus!`
+5. **Connect**.
+
+### Option B — CLI (terminal alternative)
+
+Use only if you prefer the terminal or the UI is unavailable. The CLI speaks gRPC on port 443, so it cannot use the HTTP mapping on `:9080` — you need a separate port-forward.
 
 **Terminal 3** (keep open):
 

@@ -165,22 +165,7 @@ git remote add origin http://localhost:8181/root/playground.git
 git push -u origin main
 ```
 
-**Terminal 3** (keep open):
-
-```bash
-kubectl port-forward svc/argocd-server -n argocd 9090:443
-```
-
-**Terminal 4:**
-
-```bash
-argocd login localhost:9090 --username admin \
-  --password "$(kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d)" \
-  --insecure
-
-argocd repo add http://gitlab.gitlab.svc.cluster.local/root/playground.git \
-  --username root --password 'RootIot42Bonus!'
-```
+**Register GitLab in Argo CD** — see [`docs/bonus/checklist.md`](../bonus/checklist.md) §6 (UI recommended; CLI optional).
 
 Verify:
 

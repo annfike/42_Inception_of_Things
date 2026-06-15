@@ -119,7 +119,7 @@ Single entry point for Bonus defense: installs tooling (including Helm and Argo 
 
 ### `install_prerequisites()`
 
-Installs if missing: **Docker**, **k3d**, **kubectl**, **Helm**, **argocd** CLI. Broader than Part 3 `setup.sh` (Helm/argocd CLI for optional repo registration and defense tooling).
+Installs if missing: **Docker**, **k3d**, **kubectl**, **Helm**, **argocd** CLI. The CLI is bonus-only tooling: use it as a terminal alternative to register the private GitLab repo in Argo CD if you skip the UI path (see [`checklist.md`](checklist.md) §6).
 
 ### `create_cluster()`
 

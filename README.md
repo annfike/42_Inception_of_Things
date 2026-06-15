@@ -128,7 +128,7 @@ bash scripts/setup.sh
 | 3 | Browser | http://localhost:9080 — Argo CD UI, check sync |
 | 4 | Terminal | `curl http://localhost:9888/` → v1, push v2 to GitLab → v2 |
 
-If Argo CD cannot clone GitLab: **Settings → Repositories** in UI, or `argocd repo add` (see checklist).
+If Argo CD cannot clone GitLab: **Settings → Repositories** in the Argo CD UI (see [`docs/bonus/checklist.md`](docs/bonus/checklist.md) §6).
 
 See [`docs/bonus/checklist.md`](docs/bonus/checklist.md)
 
@@ -160,16 +160,9 @@ Argo CD does **not** need GitHub credentials — it clones a **public** repo.
 
  GitLab UI    —                                 http://localhost:8181
                                                 kubectl port-forward svc/gitlab -n gitlab 8181:80
-
- Argo CD CLI  optional                          optional
-              kubectl port-forward              kubectl port-forward
-              svc/argocd-server -n argocd       svc/argocd-server -n argocd
-              9090:443                           9090:443
 ```
 
 **Do not** `port-forward` Argo CD to `:8080` or `:9080` — k3d already binds those ports.
-
-**Why two ports for Argo CD?** k3d maps `:8080`/`:9080` to HTTP (browser). The `argocd` CLI uses gRPC on port 443 — use `:9090` port-forward only if you need CLI commands.
 
 ---
 
@@ -243,7 +236,7 @@ Bonus is evaluated **only if mandatory part is flawless**.
 
 ## What `setup.sh` installs (p3 / bonus)
 
-Both scripts install if missing: **Docker**, **k3d**, **kubectl**, **Helm**, **argocd** CLI.
+Both scripts install if missing: **Docker**, **k3d**, **kubectl**. Bonus also installs **Helm** and **argocd** CLI (for optional terminal repo registration — see bonus checklist §6).
 
 | Step | p3 (`iot`) | bonus (`iot-bonus`) |
 |------|------------|---------------------|
