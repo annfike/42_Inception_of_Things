@@ -2,31 +2,38 @@
 
 42 school project: Kubernetes from bare VMs to GitOps.
 
-You progress from a 2-node K3s cluster (Vagrant) to Ingress routing, then K3d + Argo CD with public GitHub, and optionally local GitLab in the cluster.
+Progress from a 2-node K3s cluster (Vagrant) to Ingress routing, then K3d + Argo CD with public GitHub, and optionally local GitLab in the cluster.
 
-**Subject:** [`docs/en.subject.pdf`](docs/en.subject.pdf)
-
-**Login in Vagrantfiles:** `adelaloy` → VMs `adelaloyS` (server), `adelaloySW` (worker).
+**Subject:** [`docs/en.subject.pdf`](docs/en.subject.pdf)  
+**Login in Vagrantfiles:** `adelaloy` — VMs `adelaloyS` (server), `adelaloySW` (worker).
 
 ---
 
-## What each part does
+## Overview
 
 | Part | Cluster | Git source | Demo |
 |------|---------|------------|------|
 | **p1** | K3s, 2 VMs (`192.168.56.110` / `.111`) | — | `kubectl get nodes` — 2 nodes Ready |
 | **p2** | K3s, 1 VM | — | Ingress: `app1.com`, `app2.com`, default app3 |
-| **p3** | k3d `iot` | Public **GitHub** fork | Argo CD syncs `p3/confs/manifests` → `curl :8888` v1→v2 |
-| **bonus** | k3d `iot-bonus` | **GitLab** in cluster | Same GitOps loop, push to local GitLab → `curl :9888` v1→v2 |
+| **p3** | K3d `iot` | Public **GitHub** fork | Argo CD syncs `p3/confs/manifests` — `curl :8888` v1 → v2 |
+| **bonus** | K3d `iot-bonus` | **GitLab** in cluster | Same GitOps loop via local GitLab — `curl :9888` v1 → v2 |
 
 ```
-p1/p2 (Vagrant + K3s)          p3 (K3d + Argo CD)              bonus (+ GitLab)
-┌─────┐  ┌─────┐               ┌──────────┐  GitHub           ┌────────┐   ┌────────┐
-│ S   │──│ SW  │               │  argocd  │◄──(public)──----  │ gitlab │◄─ │ argocd │
-└─────┘  └─────┘               │    │     │                   │   │    │   │        │
-                               │    ▼     │                   │   └──-─┼───┘        │
-p2: Ingress → 3 apps           │   dev    │                   │   dev (app)         │
-                               └──────────┘                   └───────────────---───┘
+ p1 / p2                        p3                              bonus
+ Vagrant + K3s                  K3d + Argo CD                   K3d + Argo CD + GitLab
+ ─────────────                  ─────────────                   ──────────────────────
+
+ ┌────────┐   ┌────────┐       ┌─────────────────────┐         ┌──────────────────────────────┐
+ │ Server │───│ Worker │       │  K3d cluster: iot   │         │  K3d cluster: iot-bonus      │
+ │  (S)   │   │  (SW)  │       │                     │         │                              │
+ └────────┘   └────────┘       │  ┌───────┐  ┌─────┐ │         │  ┌────────┐ ┌───────┐ ┌────┐ │
+                               │  │ArgoCD │-→│ dev │ │         │  │GitLab  │←│ArgoCD │→│dev │ │
+ p2: Ingress routes            │  └───┬───┘  └──┬──┘ │         │  └────────┘ └───────┘ └─┬──┘ │
+  app1.com ─┐                  └──────┼────-────┼────┘         └─────────────────────────┼────┘
+  app2.com ─┼─► K3s                   │         │                                        │
+  default  ─┘                   GitHub (public) │                                        │
+                               pulls manifests  │                                  localhost:9888
+                                        localhost:8888
 ```
 
 ---
@@ -35,17 +42,17 @@ p2: Ingress → 3 apps           │   dev    │                   │   dev (a
 
 ```
 .
-├── p1/                 # Vagrantfile + scripts/confs — K3s server + agent
-├── p2/                 # Vagrantfile + scripts/confs — 3 apps + Ingress
-├── p3/                 # scripts/setup.sh + confs/ — K3d + Argo CD + GitHub
-├── bonus/              # scripts/setup.sh + confs/ — K3d + Argo CD + GitLab CE
-└── docs/               # Checklists, config guides, VM setup, subject PDF
+├── p1/                 Vagrantfile + scripts/confs — K3s server + agent
+├── p2/                 Vagrantfile + scripts/confs — 3 apps + Ingress
+├── p3/                 scripts/setup.sh + confs/   — K3d + Argo CD + GitHub
+├── bonus/              scripts/setup.sh + confs/   — K3d + Argo CD + GitLab CE
+└── docs/               Checklists, config guides, VM setup, subject PDF
     ├── en.subject.pdf
     ├── p1/ … p3/ … bonus/
-    └── setup/          # school-defense, vm-setup, p1-nested-virt
+    └── setup/          school-defense, vm-setup, p1-nested-virt
 ```
 
-Each part: `scripts/` for automation, `confs/` for Kubernetes/Vagrant config.
+Each part: `scripts/` for automation, `confs/` for Kubernetes / Vagrant config.
 
 ---
 
@@ -62,7 +69,7 @@ vagrant ssh adelaloyS -c "kubectl get nodes"
 
 Expected: two nodes **Ready**. Server `192.168.56.110`, worker `192.168.56.111`.
 
-→ [`docs/p1/checklist.md`](docs/p1/checklist.md)
+See [`docs/p1/checklist.md`](docs/p1/checklist.md)
 
 ### Part 2 — Ingress + 3 apps
 
@@ -76,7 +83,7 @@ vagrant ssh adelaloyS -c "curl -s -H 'Host: app2.com' http://192.168.56.110"
 vagrant ssh adelaloyS -c "curl -s http://192.168.56.110"
 ```
 
-→ [`docs/p2/checklist.md`](docs/p2/checklist.md)
+See [`docs/p2/checklist.md`](docs/p2/checklist.md)
 
 ### Part 3 — K3d + Argo CD + GitHub
 
@@ -98,9 +105,9 @@ curl -s http://localhost:8888/
 
 Expected: `{"status":"ok", "message": "v1"}`.
 
-**Defense demo:** edit image tag v1→v2, `git push origin main`, wait ~1–3 min, `curl` shows v2.
+**Defense demo:** edit image tag v1 → v2, `git push origin main`, wait ~1–3 min, `curl` shows v2.
 
-→ [`docs/p3/checklist.md`](docs/p3/checklist.md)
+See [`docs/p3/checklist.md`](docs/p3/checklist.md)
 
 ### Bonus — K3d + Argo CD + GitLab
 
@@ -123,7 +130,7 @@ bash scripts/setup.sh
 
 If Argo CD cannot clone GitLab: **Settings → Repositories** in UI, or `argocd repo add` (see checklist).
 
-→ [`docs/bonus/checklist.md`](docs/bonus/checklist.md)
+See [`docs/bonus/checklist.md`](docs/bonus/checklist.md)
 
 ---
 
@@ -141,12 +148,24 @@ Argo CD does **not** need GitHub credentials — it clones a **public** repo.
 
 ## Ports and access (p3 / bonus)
 
-| Service | p3 | bonus | How to reach |
-|---------|-----|-------|--------------|
-| App | http://localhost:8888 | http://localhost:9888 | k3d loadbalancer — no port-forward |
-| Argo CD UI | http://localhost:8080 | http://localhost:9080 | k3d loadbalancer — no port-forward |
-| GitLab UI | — | http://localhost:8181 | `kubectl port-forward svc/gitlab -n gitlab 8181:80` |
-| Argo CD CLI | optional | optional | `kubectl port-forward svc/argocd-server -n argocd 9090:443` |
+```
+              p3 (cluster: iot)                 bonus (cluster: iot-bonus)
+              ─────────────────                 ──────────────────────────
+
+ App          http://localhost:8888             http://localhost:9888
+              k3d loadbalancer                  k3d loadbalancer
+
+ Argo CD UI   http://localhost:8080             http://localhost:9080
+              k3d loadbalancer                  k3d loadbalancer
+
+ GitLab UI    —                                 http://localhost:8181
+                                                kubectl port-forward svc/gitlab -n gitlab 8181:80
+
+ Argo CD CLI  optional                          optional
+              kubectl port-forward              kubectl port-forward
+              svc/argocd-server -n argocd       svc/argocd-server -n argocd
+              9090:443                           9090:443
+```
 
 **Do not** `port-forward` Argo CD to `:8080` or `:9080` — k3d already binds those ports.
 
@@ -156,7 +175,7 @@ Argo CD does **not** need GitHub credentials — it clones a **public** repo.
 
 ## Git push from VM (p3)
 
-Argo CD **reads** GitHub (public, no auth). **You push** from the VM for the v1→v2 demo.
+Argo CD **reads** GitHub (public, no auth). **You push** from the VM for the v1 → v2 demo.
 
 ### Option A — SSH (recommended)
 
@@ -208,15 +227,15 @@ The subject expects work **in a virtual machine**.
 Run **one part at a time** on limited RAM. Destroy/stop the previous before starting the next.
 
 ```
-p1 → destroy → p2 → destroy → p3 → (optional) bonus
+p1  ──►  destroy  ──►  p2  ──►  destroy  ──►  p3  ──►  (optional) bonus
 ```
 
 | Part | What to show |
 |------|--------------|
 | **p1** | 2 VMs, static IPs, passwordless SSH, `kubectl get nodes` |
 | **p2** | Ingress, 3 apps, Host routing, app2 replicas |
-| **p3** | k3d cluster, namespaces `argocd` + `dev`, Argo CD synced, `curl` v1→v2 after `git push` |
-| **bonus** | + namespace `gitlab`, push to local GitLab, same v1→v2 demo |
+| **p3** | k3d cluster, namespaces `argocd` + `dev`, Argo CD synced, `curl` v1 → v2 after `git push` |
+| **bonus** | + namespace `gitlab`, push to local GitLab, same v1 → v2 demo |
 
 Bonus is evaluated **only if mandatory part is flawless**.
 
