@@ -13,6 +13,21 @@ NC='\033[0m'
 info() { echo -e "${GREEN}>>> $1${NC}"; }
 warn() { echo -e "${YELLOW}>>> $1${NC}"; }
 
+wait_deployment() {
+  local name="$1" ns="$2" elapsed=0
+  info "Waiting for deployment/$name in $ns (will wait as long as needed)..."
+  while true; do
+    if kubectl rollout status "deployment/$name" -n "$ns" --timeout=10s 2>/dev/null; then
+      return 0
+    fi
+    elapsed=$((elapsed + 10))
+    echo "  ... still waiting $((elapsed / 60))m$((elapsed % 60))s — pods:"
+    kubectl get pods -n "$ns" --no-headers 2>/dev/null | head -5
+    sleep 5
+    elapsed=$((elapsed + 5))
+  done
+}
+
 install_binfmt() {
   if [ "$(uname -m)" != "x86_64" ]; then
     info "ARM host detected — installing amd64 binfmt emulation..."
@@ -150,12 +165,10 @@ install_gitlab() {
 
   kubectl apply -f "$confs_dir/gitlab.yaml"
 
-  info "Waiting for GitLab deployment to be ready (this can take 5-10 minutes)..."
-  kubectl wait --for=condition=available --timeout=600s \
-    deployment/gitlab -n "$GITLAB_NS" || \
-    warn "GitLab not fully ready yet. Check: kubectl get pods -n $GITLAB_NS"
+  wait_deployment gitlab "$GITLAB_NS"
 
-  bash "$(dirname "$0")/gitlab-bootstrap.sh"
+  bash "$(dirname "$0")/gitlab-bootstrap.sh" || \
+    warn "GitLab bootstrap failed — retry later: bash scripts/gitlab-bootstrap.sh"
 
   info "GitLab pods:"
   kubectl get pods -n "$GITLAB_NS"
@@ -166,19 +179,18 @@ install_argocd() {
   kubectl apply --server-side -n "$ARGOCD_NS" \
     -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 
-  info "Waiting for Argo CD to be ready..."
-  kubectl wait --for=condition=available --timeout=300s \
-    deployment/argocd-server -n "$ARGOCD_NS"
-  kubectl wait --for=condition=available --timeout=300s \
-    deployment/argocd-repo-server -n "$ARGOCD_NS"
+  wait_deployment argocd-server "$ARGOCD_NS"
+  wait_deployment argocd-repo-server "$ARGOCD_NS"
 
   kubectl patch deployment argocd-server -n "$ARGOCD_NS" \
     --type='json' \
     -p='[{"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--insecure"}]' \
     2>/dev/null || true
 
-  kubectl wait --for=condition=available --timeout=120s \
-    deployment/argocd-server -n "$ARGOCD_NS"
+  wait_deployment argocd-server "$ARGOCD_NS"
+
+  kubectl patch svc argocd-server -n "$ARGOCD_NS" \
+    -p '{"spec":{"type":"LoadBalancer"}}' --type=merge
 
   local password
   password=$(kubectl -n "$ARGOCD_NS" get secret argocd-initial-admin-secret \
@@ -222,12 +234,13 @@ print_summary() {
   echo "  GitLab:     kubectl port-forward svc/gitlab -n gitlab 8181:80"
   echo "              then visit http://localhost:8181"
   echo "              Username: root"
-  echo "              Password: kubectl get secret gitlab-initial-root-password -n gitlab -o jsonpath='{.data.password}' | base64 -d"
+  echo "              Password: RootIot42Bonus!"
   echo ""
-  echo "  Argo CD UI: kubectl port-forward svc/argocd-server -n argocd 9080:443 &"
-  echo "              then visit http://localhost:9080"
+  echo "  Argo CD UI: http://localhost:9080"
   echo "              Username: admin"
   echo "              Password: $(cat /tmp/argocd-password 2>/dev/null || echo 'see above')"
+  echo "  Argo CD CLI: kubectl port-forward svc/argocd-server -n argocd 9090:443"
+  echo "               argocd login localhost:9090 --username admin --insecure"
   echo ""
   echo "  Application: http://localhost:9888"
   echo ""

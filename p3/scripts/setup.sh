@@ -12,6 +12,21 @@ NC='\033[0m'
 info() { echo -e "${GREEN}>>> $1${NC}"; }
 warn() { echo -e "${YELLOW}>>> $1${NC}"; }
 
+wait_deployment() {
+  local name="$1" ns="$2" elapsed=0
+  info "Waiting for deployment/$name in $ns (will wait as long as needed)..."
+  while true; do
+    if kubectl rollout status "deployment/$name" -n "$ns" --timeout=10s 2>/dev/null; then
+      return 0
+    fi
+    elapsed=$((elapsed + 10))
+    echo "  ... still waiting $((elapsed / 60))m$((elapsed % 60))s — pods:"
+    kubectl get pods -n "$ns" --no-headers 2>/dev/null | head -5
+    sleep 5
+    elapsed=$((elapsed + 5))
+  done
+}
+
 install_binfmt() {
   if [ "$(uname -m)" != "x86_64" ]; then
     info "ARM host detected — installing amd64 binfmt emulation..."
@@ -128,13 +143,9 @@ install_argocd() {
   kubectl apply --server-side -n "$ARGOCD_NS" \
     -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 
-  info "Waiting for Argo CD pods to be ready (this may take a few minutes)..."
-  kubectl wait --for=condition=available --timeout=300s \
-    deployment/argocd-server -n "$ARGOCD_NS"
-  kubectl wait --for=condition=available --timeout=300s \
-    deployment/argocd-repo-server -n "$ARGOCD_NS"
-  kubectl wait --for=condition=available --timeout=300s \
-    deployment/argocd-applicationset-controller -n "$ARGOCD_NS"
+  wait_deployment argocd-server "$ARGOCD_NS"
+  wait_deployment argocd-repo-server "$ARGOCD_NS"
+  wait_deployment argocd-applicationset-controller "$ARGOCD_NS"
 
   info "Argo CD pods:"
   kubectl get pods -n "$ARGOCD_NS"
@@ -147,8 +158,10 @@ configure_argocd() {
     -p='[{"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--insecure"}]' \
     2>/dev/null || true
 
-  kubectl wait --for=condition=available --timeout=120s \
-    deployment/argocd-server -n "$ARGOCD_NS"
+  wait_deployment argocd-server "$ARGOCD_NS"
+
+  kubectl patch svc argocd-server -n "$ARGOCD_NS" \
+    -p '{"spec":{"type":"LoadBalancer"}}' --type=merge
 
   local password
   password=$(kubectl -n "$ARGOCD_NS" get secret argocd-initial-admin-secret \
@@ -188,9 +201,6 @@ print_summary() {
   echo "  Password:   $(cat /tmp/argocd-password 2>/dev/null || echo 'see above')"
   echo ""
   echo "  Application: http://localhost:8888"
-  echo ""
-  echo "  To port-forward Argo CD (if not using loadbalancer):"
-  echo "    kubectl port-forward svc/argocd-server -n argocd 8080:443 &"
   echo ""
   echo "  Useful commands:"
   echo "    kubectl get pods -n argocd"

@@ -21,8 +21,8 @@ The bonus part extends Part 3 by replacing the public GitHub repository with a *
 │                                                                        │
 └────────────────────────────────────────────────────────────────────────┘
          │                         │                         │
-         │ port-forward            │ port-forward            │ port-forward
-         ▼ :8181 → :80              ▼ :9080 → :443           ▼ :9888→:8888
+         │ port-forward            │ k3d LB                  │ k3d LB
+         ▼ :8181 → :80              ▼ :9080 → :80            ▼ :9888→:8888
     GitLab Web UI              Argo CD UI              Application API
 ```
 
@@ -36,7 +36,7 @@ The bonus part extends Part 3 by replacing the public GitHub repository with a *
 
 ### One cluster, not separate VMs
 
-K3d creates **one** cluster (`iot-bonus`) in Docker. GitLab, Argo CD, and the app are pods in the **same** cluster, in namespaces `gitlab`, `argocd`, and `dev` — not three separate virtual machines. **Nodes** and **pods**: [`docs/bonus-config-guide.md`](../docs/bonus-config-guide.md) § *Nodes in the cluster*, *Pods in the cluster* (Argo CD table in [`p3-config-guide.md`](../docs/p3-config-guide.md)).
+K3d creates **one** cluster (`iot-bonus`) in Docker. GitLab, Argo CD, and the app are pods in the **same** cluster, in namespaces `gitlab`, `argocd`, and `dev` — not three separate virtual machines. **Nodes** and **pods**: [`docs/bonus/config-guide.md`](../docs/bonus/config-guide.md) § *Nodes in the cluster*, *Pods in the cluster* (Argo CD table in [`docs/p3/config-guide.md`](../docs/p3/config-guide.md)).
 
 ### Full GitOps Loop (No External Dependencies)
 1. Developer pushes code to **local GitLab** (inside the cluster)
@@ -51,8 +51,8 @@ The GitLab instance is configured with reduced resource usage to run in a develo
 - Sidekiq limited to 3 concurrent jobs
 - PostgreSQL shared buffers reduced to 128MB
 - Puma limited to 1 worker process
-- Initial root password: `password123`
-- `scripts/gitlab-bootstrap.sh` seeds DB and ensures `root` / `password123` after deploy
+- Initial root password: `RootIot42Bonus!`
+- `scripts/gitlab-bootstrap.sh` seeds DB and ensures `root` / `RootIot42Bonus!` after deploy
 
 ## File Structure
 
@@ -68,11 +68,11 @@ bonus/
         └── deployment.yaml       # App manifests to push into GitLab project
 ```
 
-See [`docs/bonus-config-guide.md`](../docs/bonus-config-guide.md) (§ *Pods in the cluster*).
+See [`docs/bonus/config-guide.md`](../docs/bonus/config-guide.md) (§ *Pods in the cluster*).
 
 ## Prerequisites
 
-- Defense on a **Linux VM** (macOS host): see [`docs/vm-setup.md`](../docs/vm-setup.md)
+- Defense on a **Linux VM** (macOS host): see [`docs/setup/vm-setup.md`](../docs/setup/vm-setup.md)
 - **Docker** (Docker Desktop or Docker Engine)
 - At least **8 GB RAM** available (GitLab is memory-intensive)
 - Internet access (to pull Docker images)
@@ -91,7 +91,7 @@ The script installs:
 2. Creates a K3d cluster with port mappings
 3. Creates `argocd`, `dev`, and `gitlab` namespaces
 4. Deploys GitLab CE in the `gitlab` namespace (first boot often **15–25 minutes**)
-5. Runs `gitlab-bootstrap.sh` (root account + `password123`; re-run if `GitLab not ready`)
+5. Runs `gitlab-bootstrap.sh` (root account + `RootIot42Bonus!`; re-run if `GitLab not ready`)
 6. Installs Argo CD in the `argocd` namespace
 7. Prints access information
 
@@ -107,7 +107,7 @@ open http://localhost:8181
 
 Login credentials:
 - **Username:** `root`
-- **Password:** `password123`
+- **Password:** `RootIot42Bonus!`
 
 If login fails after setup, run:
 
@@ -173,7 +173,7 @@ git add .
 git commit -m "Initial deployment with v1"
 git remote add origin http://localhost:8181/root/playground.git
 git push -u origin main
-# Enter: root / password123
+# Enter: root / RootIot42Bonus!
 ```
 
 ### 5. Configure Argo CD to use GitLab
@@ -192,23 +192,17 @@ kubectl apply -f confs/argocd-app-gitlab.yaml
 
 If the repository is private, register it in Argo CD first:
 ```bash
-# Port-forward Argo CD
-kubectl port-forward svc/argocd-server -n argocd 9080:443 &
+kubectl port-forward svc/argocd-server -n argocd 9090:443 &
 
-# Login to Argo CD CLI
-argocd login localhost:9080 --username admin --password $(cat /tmp/argocd-password) --insecure
+argocd login localhost:9090 --username admin --password $(cat /tmp/argocd-password) --insecure
 
-# Add the GitLab repo
 argocd repo add http://gitlab.gitlab.svc.cluster.local/root/playground.git \
-  --username root --password password123
+  --username root --password RootIot42Bonus!
 ```
 
 ### 6. Access Argo CD
 
-```bash
-kubectl port-forward svc/argocd-server -n argocd 9080:443 &
-open http://localhost:9080
-```
+Open **http://localhost:9080** (k3d maps host port 9080 to the Argo CD LoadBalancer).
 
 Login:
 - **Username:** `admin`
@@ -264,7 +258,7 @@ The `gitlab.yaml` creates:
 | Resource | Purpose |
 |----------|---------|
 | **PersistentVolumeClaim** | 10Gi storage for GitLab data (repos, uploads, etc.) |
-| **Secret** | Initial root password (`password123` base64-encoded) |
+| **Secret** | Initial root password (`RootIot42Bonus!` base64-encoded) |
 | **Deployment** | GitLab CE container with optimized settings |
 | **Service** (ClusterIP) | Internal access on ports 80, 443, 22 |
 
@@ -275,5 +269,5 @@ gitlab_kas['enable'] = false
 sidekiq['max_concurrency'] = 3
 postgresql['shared_buffers'] = "128MB"
 puma['worker_processes'] = 1
-gitlab_rails['initial_root_password'] = 'password123'
+gitlab_rails['initial_root_password'] = 'RootIot42Bonus!'
 ```
