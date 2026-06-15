@@ -129,11 +129,11 @@ install_argocd() {
     -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 
   info "Waiting for Argo CD pods to be ready (no timeout — slow network OK)..."
-  kubectl wait --for=condition=available \
+  kubectl wait --for=condition=available --timeout=0 \
     deployment/argocd-server -n "$ARGOCD_NS"
-  kubectl wait --for=condition=available \
+  kubectl wait --for=condition=available --timeout=0 \
     deployment/argocd-repo-server -n "$ARGOCD_NS"
-  kubectl wait --for=condition=available \
+  kubectl wait --for=condition=available --timeout=0 \
     deployment/argocd-applicationset-controller -n "$ARGOCD_NS"
 
   info "Argo CD pods:"
@@ -147,7 +147,7 @@ configure_argocd() {
     -p='[{"op": "add", "path": "/spec/template/spec/containers/0/args/-", "value": "--insecure"}]' \
     2>/dev/null || true
 
-  kubectl wait --for=condition=available \
+  kubectl wait --for=condition=available --timeout=0 \
     deployment/argocd-server -n "$ARGOCD_NS"
 
   kubectl patch svc argocd-server -n "$ARGOCD_NS" \
